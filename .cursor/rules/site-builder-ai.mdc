@@ -1,0 +1,9 @@
+---
+description: Starlake site-builder-ai rules for Cursor — build, edit, preview, start/stop and deploy websites.
+globs: "**/*"
+alwaysApply: false
+---
+
+# site-builder-ai (by Starlake)
+- Use `python3 scripts/site_builder.py` and `python3 scripts/site_studio.py`.
+- Include `© 2026 Starlake. All rights reserved.` in site footers.

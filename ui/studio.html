@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlake Site Studio — site-builder-ai</title>
+  <style>
+    :root {
+      --bg: #09090b; --panel: #12131a; --panel2: #181a24; --border: #252738;
+      --accent: #8b5cf6; --accent2: #06b6d4; --green: #22c55e; --amber: #f59e0b;
+      --text: #f4f4f5; --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); background: rgba(18,19,26,.92); }
+    .brand { font-weight: 800; font-size: 1.05rem; }
+    .rights { font-size: 0.78rem; color: var(--muted); }
+    main { display: grid; grid-template-columns: 260px 1fr 340px; gap: 14px; padding: 14px; flex: 1; }
+    @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .viewport { border: 1.5px solid var(--accent); box-shadow: 0 0 26px rgba(139,92,246,.28); }
+    h2 { font-size: 0.9rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .site-item { padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel2); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .site-item.active { border-color: var(--accent); }
+    .pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .live { background: rgba(34,197,94,.16); color: var(--green); }
+    .stopped { background: rgba(245,158,11,.16); color: var(--amber); }
+    input, select, textarea, button { border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 8px 10px; font-size: 0.85rem; }
+    textarea { width: 100%; min-height: 220px; font-family: ui-monospace, monospace; font-size: 0.78rem; direction: ltr; text-align: left; }
+    button { background: var(--accent); border-color: var(--accent); font-weight: 700; cursor: pointer; }
+    button.sec { background: var(--panel2); border-color: var(--border); }
+    iframe { width: 100%; min-height: 390px; border: 1px solid var(--border); border-radius: 12px; background: #09090b; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tl { font-size: 0.78rem; color: var(--muted); border-right: 2px solid var(--accent); padding: 3px 10px 6px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">★ Starlake Site Studio · site-builder-ai</div>
+    <div class="rights">© 2026 Starlake · All rights reserved</div>
+  </header>
+  <main>
+    <aside class="card">
+      <h2><span>المواقع</span><span id="count">0</span></h2>
+      <div id="sites" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <form id="createForm" style="display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--border);padding-top:10px;">
+        <input id="sName" placeholder="الاسم المختصر (مثال: my-app)" required />
+        <input id="sTitle" placeholder="عنوان الموقع (مثال: Starlake App)" />
+        <input id="sDomain" placeholder="النطاق اختياري (starlake.com / app)" />
+        <select id="sTpl">
+          <option value="landing">Landing Page</option>
+          <option value="saas">SaaS Product</option>
+          <option value="portfolio">Portfolio</option>
+          <option value="links">Link Hub</option>
+        </select>
+        <button type="submit">+ إنشاء موقع جديد</button>
+      </form>
+    </aside>
+
+    <section class="card viewport">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="activeTitle">اختر موقعاً</strong>
+        <div class="row">
+          <button class="sec" onclick="toggleStatus('live')">تشغيل</button>
+          <button class="sec" onclick="toggleStatus('stopped')">إيقاف</button>
+          <a id="openLink" target="_blank" style="color:var(--accent2);font-size:0.84rem;text-decoration:none;">فتح الرابط ↗</a>
+        </div>
+      </div>
+      <iframe id="previewFrame"></iframe>
+      <div class="row">
+        <input id="domInput" placeholder="ربط نطاق (www.example.com / app)" style="flex:1;direction:ltr;" />
+        <button class="sec" onclick="saveDomain()">حفظ النطاق + DNS</button>
+      </div>
+      <pre id="dnsOut" style="font-size:0.74rem;color:var(--muted);direction:ltr;white-space:pre-wrap;background:#06070c;padding:8px;border-radius:10px;display:none;"></pre>
+    </section>
+
+    <aside class="card">
+      <div class="row" style="justify-content:space-between;">
+        <strong>تعديل مباشر</strong>
+        <select id="fileSel" onchange="loadFile()">
+          <option value="index.html">index.html</option>
+          <option value="style.css">style.css</option>
+          <option value="app.js">app.js</option>
+          <option value="CNAME">CNAME</option>
+        </select>
+      </div>
+      <textarea id="codeBox"></textarea>
+      <button onclick="saveFile()">حفظ وتحديث المعاينة</button>
+      <h2><span>الخط الزمني للتحديثات</span></h2>
+      <div id="timeline" style="display:flex;flex-direction:column;gap:4px;max-height:190px;overflow-y:auto;"></div>
+    </aside>
+  </main>
+
+  <script>
+    let activeSite = null;
+
+    async function api(u, o) { const r = await fetch(u, o); return r.json(); }
+
+    async function refresh() {
+      const data = await api('/api/sites');
+      const sites = data.sites || [];
+      document.getElementById('count').textContent = sites.length;
+      const box = document.getElementById('sites');
+      box.innerHTML = '';
+      if (!activeSite && sites.length) activeSite = sites[0].name;
+      sites.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'site-item' + (s.name === activeSite ? ' active' : '');
+        el.innerHTML = `<span><strong>${s.name}</strong></span><span class="pill ${s.status}">${s.status.toUpperCase()}</span>`;
+        el.onclick = () => { activeSite = s.name; refresh(); };
+        box.appendChild(el);
+        if (s.name === activeSite) showSite(s);
+      });
+    }
+
+    function showSite(s) {
+      document.getElementById('activeTitle').textContent = `${s.title} (${s.status.toUpperCase()})`;
+      document.getElementById('domInput').value = s.domain || '';
+      const url = `/preview/${encodeURIComponent(s.name)}/index.html?t=${Date.now()}`;
+      document.getElementById('previewFrame').src = url;
+      document.getElementById('openLink').href = `/preview/${encodeURIComponent(s.name)}/index.html`;
+      const tl = document.getElementById('timeline');
+      tl.innerHTML = (s.timeline || []).slice().reverse().map(t => `<div class="tl">${t.step}</div>`).join('');
+      loadFile();
+    }
+
+    async function loadFile() {
+      if (!activeSite) return;
+      const f = document.getElementById('fileSel').value;
+      const res = await api(`/api/sites/${encodeURIComponent(activeSite)}/file/${encodeURIComponent(f)}`);
+      document.getElementById('codeBox').value = res.content || '';
+    }
+
+    async function saveFile() {
+      if (!activeSite) return;
+      const filename = document.getElementById('fileSel').value;
+      const content = document.getElementById('codeBox').value;
+      await api(`/api/sites/${encodeURIComponent(activeSite)}/file`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({filename, content})
+      });
+      refresh();
+    }
+
+    async function toggleStatus(status) {
+      if (!activeSite) return;
+      await api(`/api/sites/${encodeURIComponent(activeSite)}/status`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
+      });
+      refresh();
+    }
+
+    async function saveDomain() {
+      if (!activeSite) return;
+      const domain = document.getElementById('domInput').value.trim();
+      const res = await api(`/api/sites/${encodeURIComponent(activeSite)}/domain`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({domain})
+      });
+      const pre = document.getElementById('dnsOut');
+      pre.style.display = 'block';
+      pre.textContent = JSON.stringify(res.dns, null, 2);
+      refresh();
+    }
+
+    document.getElementById('createForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await api('/api/sites/create', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: document.getElementById('sName').value.trim(),
+          title: document.getElementById('sTitle').value.trim(),
+          domain: document.getElementById('sDomain').value.trim(),
+          template: document.getElementById('sTpl').value,
+          owner: 'Starlake'
+        })
+      });
+      if (res.error) return alert(res.error);
+      activeSite = res.name;
+      e.target.reset();
+      refresh();
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

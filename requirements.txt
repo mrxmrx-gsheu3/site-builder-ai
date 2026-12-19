@@ -1,0 +1,2 @@
+# site-builder-ai (by Starlake) uses 100% pure Python 3 standard library!
+# Zero mandatory dependencies required.
